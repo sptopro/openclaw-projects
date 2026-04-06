@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
+from enum import StrEnum
 from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
@@ -9,8 +10,59 @@ from bs4 import BeautifulSoup
 from app.models.dto import ListingDTO
 
 
+class PageState(StrEnum):
+    OK = "ok"
+    CAPTCHA = "captcha"
+    RATE_LIMIT = "rate_limit"
+    BLOCKED = "blocked"
+    EMPTY = "empty"
+
+
 class AvitoParser:
     base_url = "https://www.avito.ru"
+
+    def detect_page_state(self, html: str) -> PageState:
+        html_lower = html.lower()
+        soup = BeautifulSoup(html, "html.parser")
+        title = (soup.title.get_text(" ", strip=True).lower() if soup.title else "")
+        body_text = soup.get_text(" ", strip=True).lower()
+        sample = " ".join(part for part in (title, body_text[:4000], html_lower[:4000]) if part)
+
+        markers = {
+            PageState.CAPTCHA: (
+                "captcha",
+                "капча",
+                "подтвердите, что вы не робот",
+                "докажите, что вы не робот",
+                "verify you are human",
+                "recaptcha",
+                "hcaptcha",
+                "arkose",
+            ),
+            PageState.RATE_LIMIT: (
+                "too many requests",
+                "слишком много запросов",
+                "rate limit",
+                "429",
+                "retry later",
+            ),
+            PageState.BLOCKED: (
+                "доступ ограничен",
+                "access denied",
+                "temporarily blocked",
+                "blocked",
+                "request has been blocked",
+                "forbidden",
+            ),
+        }
+        for state, phrases in markers.items():
+            if any(phrase in sample for phrase in phrases):
+                return state
+
+        if not soup.get_text(" ", strip=True):
+            return PageState.EMPTY
+
+        return PageState.OK
 
     def parse_catalog(self, html: str) -> list[ListingDTO]:
         soup = BeautifulSoup(html, "html.parser")
@@ -50,6 +102,23 @@ class AvitoParser:
             )
 
         return self._deduplicate(items)
+
+    def has_catalog_content(self, html: str) -> bool:
+        soup = BeautifulSoup(html, "html.parser")
+        return bool(
+            soup.select_one("[data-marker='item']")
+            or soup.select_one("[data-marker='catalog-serp']")
+            or soup.select_one("[itemtype='http://schema.org/Product']")
+        )
+
+    def has_detail_content(self, html: str) -> bool:
+        soup = BeautifulSoup(html, "html.parser")
+        return bool(
+            soup.select_one("[data-marker='item-view/title-info']")
+            or soup.select_one("[data-marker='item-view/item-description']")
+            or soup.select_one("[data-marker='seller-info/name']")
+            or soup.select_one("h1")
+        )
 
     def enrich_listing(self, listing: ListingDTO, html: str) -> ListingDTO:
         soup = BeautifulSoup(html, "html.parser")

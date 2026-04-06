@@ -128,10 +128,11 @@ python3 -m app.main "https://www.avito.ru/moskva/kvartiry/prodam-ASgBAgICAUSSA8Y
 - `published_at`, `seller_name` и `description` особенно чувствительны к изменениям DOM.
 - `item_id` извлекается из атрибутов карточки или URL; для части объявлений может потребоваться дополнительная логика.
 - В текущем MVP отсутствуют ретраи, прокси, cookies-сессии, anti-bot обход и параллельный детальный сбор.
+- Приложение теперь умеет распознавать типовые captcha/rate-limit/block страницы и складывать raw HTML в `data/debug_html/` для диагностики.
 
 ## Дальше можно усилить
 
-- добавить retry/backoff и обработку captcha;
+- добавить retry/backoff, cookie/session reuse и более строгую классификацию anti-bot страниц;
 - сохранить raw HTML для диагностики;
 - расширить схему БД историей цен;
 - добавить тесты на парсер по сохранённым HTML-снапшотам.
