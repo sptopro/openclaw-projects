@@ -5,16 +5,26 @@ import asyncio
 from datetime import datetime
 from pathlib import Path
 
-from app.collectors.avito_collector import AvitoCollector
-from app.storage.sqlite_repo import SQLiteRepository
-from app.utils.config import settings
-from app.utils.logger import setup_logger
+
+def positive_int(value: str) -> int:
+    try:
+        parsed_value = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("pages must be an integer greater than or equal to 1") from exc
+
+    if parsed_value < 1:
+        raise argparse.ArgumentTypeError("pages must be greater than or equal to 1")
+
+    return parsed_value
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Avito scraper MVP without official API")
+    parser = argparse.ArgumentParser(
+        description="Avito scraper MVP without official API",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
     parser.add_argument("search_url", help="Avito search result URL")
-    parser.add_argument("--pages", type=int, default=1, help="Number of search pages to scrape")
+    parser.add_argument("--pages", type=positive_int, default=1, help="Number of search pages to scrape")
     parser.add_argument(
         "--detailed",
         action="store_true",
@@ -29,8 +39,24 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-async def run() -> None:
-    args = build_parser().parse_args()
+def parse_args() -> argparse.Namespace:
+    return build_parser().parse_args()
+
+
+async def run(args: argparse.Namespace) -> None:
+    try:
+        from app.collectors.avito_collector import AvitoCollector
+        from app.storage.sqlite_repo import SQLiteRepository
+        from app.utils.config import settings
+        from app.utils.logger import setup_logger
+    except ModuleNotFoundError as exc:
+        missing_module = exc.name or "unknown dependency"
+        raise SystemExit(
+            "Missing runtime dependency: "
+            f"{missing_module}. Install project requirements and browser binaries first: "
+            "`pip install -r requirements.txt && playwright install chromium`"
+        ) from exc
+
     logger = setup_logger(settings.log_level)
     collector = AvitoCollector(settings=settings, logger=logger)
     repository = SQLiteRepository(database_path=settings.database_path)
@@ -50,5 +76,10 @@ async def run() -> None:
         repository.close()
 
 
+def main() -> None:
+    args = parse_args()
+    asyncio.run(run(args))
+
+
 if __name__ == "__main__":
-    asyncio.run(run())
+    main()

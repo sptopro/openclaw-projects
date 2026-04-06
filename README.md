@@ -43,35 +43,74 @@ requirements.txt
 README.md
 ```
 
-## Установка
+## Быстрый старт
+
+### 1. Создать и активировать виртуальное окружение
 
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
+```
+
+Если `python3.11` недоступен, используйте установленный Python 3.11+:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### 2. Установить Python-зависимости
+
+```bash
+pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+### 3. Установить браузер для Playwright
+
+```bash
 playwright install chromium
+```
+
+### 4. Подготовить локальную конфигурацию
+
+```bash
 cp .env.example .env
+```
+
+### 5. Проверить CLI
+
+Команда справки не требует установленного collector-слоя или Playwright runtime:
+
+```bash
+python3 -m app.main --help
 ```
 
 ## Запуск
 
-Базовый сбор:
+### Базовый сбор
 
 ```bash
-python -m app.main "https://www.avito.ru/moskva/kvartiry/prodam-ASgBAgICAUSSA8YQ?cd=1" --pages 2
+python3 -m app.main "https://www.avito.ru/moskva/kvartiry/prodam-ASgBAgICAUSSA8YQ?cd=1" --pages 2
 ```
 
-С детальным обходом карточек:
+### С детальным обходом карточек
 
 ```bash
-python -m app.main "https://www.avito.ru/moskva/kvartiry/prodam-ASgBAgICAUSSA8YQ?cd=1" --pages 2 --detailed
+python3 -m app.main "https://www.avito.ru/moskva/kvartiry/prodam-ASgBAgICAUSSA8YQ?cd=1" --pages 2 --detailed
 ```
 
-С явным путём экспорта:
+### С явным путём экспорта
 
 ```bash
-python -m app.main "https://www.avito.ru/moskva/kvartiry/prodam-ASgBAgICAUSSA8YQ?cd=1" --pages 1 --export exports/result.csv
+python3 -m app.main "https://www.avito.ru/moskva/kvartiry/prodam-ASgBAgICAUSSA8YQ?cd=1" --pages 1 --export exports/result.csv
 ```
+
+## Полезные замечания по CLI
+
+- `--pages` должен быть целым числом `>= 1`, иначе CLI завершится с понятной ошибкой.
+- Если runtime-зависимости ещё не установлены, приложение подскажет команду для установки.
+- Путь экспорта по умолчанию: `exports/avito_export_<timestamp>.csv`.
 
 ## Как работает
 
